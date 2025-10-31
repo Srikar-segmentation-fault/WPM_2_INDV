@@ -1,41 +1,49 @@
 const mongoose = require('mongoose');
-const dbURI = 'mongodb://localhost/Loc8r';
-if (mongoose.connect(dbURI, {useNewUrlParser: true})) {
+require('dotenv').config();
+
+const dbURI = process.env.MONGODB_URI || 'mongodb://localhost/Loc8r';
+
+mongoose.connect(dbURI, { useNewUrlParser: true, useUnifiedTopology: true });
+
 mongoose.connection.on('connected', () => {
- console.log(`mongoose connected to ${dbURI}`);
+  console.log(`Mongoose connected to ${dbURI}`);
 });
+
 mongoose.connection.on('error', err => {
- console.log(`mongoose connection error: ${err}`);
+  console.log(`Mongoose connection error: ${err}`);
 });
+
 mongoose.connection.on('disconnected', () => {
- console.log('Mongoose disconnected');
+  console.log('Mongoose disconnected');
 });
+
 const gracefulShutdown = (msg, callback) => {
- mongoose.connection.close( () => {
- console.log(`mongoose disconnected through ${msg}`);
- callback();
- });
+  mongoose.connection.close(() => {
+    console.log(`Mongoose disconnected through ${msg}`);
+    callback();
+  });
 };
+
 // For nodemon restarts
 process.once('SIGUSR2', () => {
- gracefulShutdown('nodemon restart', () => {
- process.kill(process.pid, 'SIGUSR2');
- });
- });
+  gracefulShutdown('nodemon restart', () => {
+    process.kill(process.pid, 'SIGUSR2');
+  });
+});
+
 // For app termination
 process.on('SIGINT', () => {
- gracefulShutdown('app termination', () => {
- process.exit(0);
- });
+  gracefulShutdown('app termination', () => {
+    process.exit(0);
+  });
 });
-// For Heroku app termination
+
+// For Heroku/Render app termination
 process.on('SIGTERM', () => {
- gracefulShutdown('Heroku app shutdown', () => {
- process.exit(0);
- });
+  gracefulShutdown('Heroku app shutdown', () => {
+    process.exit(0);
+  });
 });
+
 require('./locations');
 require('./users');
-} else {
-    console.log('connect to MongoDB f');
-}
